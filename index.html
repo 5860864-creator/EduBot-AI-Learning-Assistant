@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EduBot — AI Learning Assistant</title>
+<style>
+:root{--blue:#245b9e;--blue2:#eaf2fc;--ink:#172235;--muted:#667085;--bg:#f4f7fb;--line:#e4e9f1;--green:#e8f6ee}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#17477e,#3678bd);color:white;padding:22px 18px}
+.wrap{max-width:980px;margin:auto}header h1{margin:0 0 6px;font-size:26px}header p{margin:0;opacity:.92}
+main{max-width:980px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:260px 1fr;gap:18px}
+.panel,.chat{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px #152b4d0b}
+.panel{padding:18px;height:max-content}.panel h2{font-size:16px;margin:0 0 12px}
+.menu button,.suggestions button{width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 12px;margin:5px 0;cursor:pointer;color:var(--ink)}
+.menu button:hover,.suggestions button:hover{background:var(--blue2);border-color:#b8d0ef}
+.small{font-size:12px;color:var(--muted);line-height:1.5}
+.chat{min-height:620px;display:flex;flex-direction:column;overflow:hidden}
+.chathead{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--blue2);display:grid;place-items:center;font-size:20px}
+.chathead strong{display:block}.online{font-size:12px;color:#18834b;margin-top:3px}
+.messages{padding:18px;flex:1;overflow:auto;max-height:470px}
+.msg{max-width:86%;padding:12px 14px;border-radius:14px;margin:9px 0;line-height:1.5;white-space:pre-wrap}
+.bot{background:#f0f4f9;border-top-left-radius:4px}.user{background:var(--blue);color:white;margin-left:auto;border-top-right-radius:4px}
+.suggestions{padding:0 18px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.suggestions button{margin:0;font-size:13px}
+.entry{display:flex;gap:8px;padding:14px;border-top:1px solid var(--line)}
+.entry input{flex:1;min-width:0;border:1px solid #cfd8e5;border-radius:10px;padding:12px;font-size:14px}
+.entry button,.primary{border:0;border-radius:10px;background:var(--blue);color:white;padding:0 18px;cursor:pointer;font-weight:bold}
+footer{max-width:980px;margin:0 auto 24px;padding:0 16px;color:var(--muted);font-size:12px}
+@media(max-width:700px){main{grid-template-columns:1fr}.panel{order:2}.chat{min-height:580px}.messages{max-height:420px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>📚 EduBot — AI Learning Assistant</h1><p>Your friendly study companion | Supporting SDG 4: Quality Education</p></div></header>
+<main>
+<aside class="panel">
+<h2>What can I help you with?</h2>
+<div class="menu">
+<button onclick="quick('Explain a topic')">📖 Explain a topic</button>
+<button onclick="quick('Give me study tips')">📝 Study tips</button>
+<button onclick="quick('Practice questions')">❓ Practice questions</button>
+<button onclick="quick('General academic help')">🎓 General academic help</button>
+</div>
+<hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+<h2>About this project</h2>
+<p class="small">EduBot is a student learning-support prototype. It demonstrates a guided chatbot flow with topic explanations, revision suggestions and practice questions.</p>
+<p class="small"><b>Note:</b> This demo uses predefined responses (rule-based). It is not connected to a live generative-AI model.</p>
+</aside>
+<section class="chat">
+<div class="chathead"><div class="avatar">🤖</div><div><strong>EduBot</strong><div class="online">● Ready to help</div></div></div>
+<div class="messages" id="messages" aria-live="polite">
+<div class="msg bot">Hello! Welcome to EduBot — your AI Learning Assistant.\n\nI can help you understand basic topics, plan your study time, and practise with questions.\n\nChoose an option or type a question to get started.</div>
+</div>
+<div class="suggestions">
+<button onclick="quick('Explain Artificial Intelligence')">Explain Artificial Intelligence</button>
+<button onclick="quick('Explain NLP')">Explain NLP</button>
+<button onclick="quick('Give me 5 study tips')">Give me 5 study tips</button>
+<button onclick="quick('Quiz me on Machine Learning')">Quiz: Machine Learning</button>
+</div>
+<form class="entry" id="chatForm"><input id="userInput" placeholder="Type your academic question..." autocomplete="off" aria-label="Your message"><button type="submit">Send</button></form>
+</section>
+</main>
+<footer>Educational prototype for demonstration. Verify important academic information with teachers or trusted course materials.</footer>
+<script>
+const messages=document.getElementById('messages');
+const input=document.getElementById('userInput');
+let quizIndex=0;
+const quiz=[
+ {q:"Which field enables computers to learn patterns from data?",a:["Machine Learning","Word Processing","Web Design"],correct:0,why:"Machine Learning uses data to identify patterns and make predictions."},
+ {q:"What does NLP help computers process?",a:["Natural human language","Only images","Only numbers"],correct:0,why:"NLP helps computers work with human language, such as text and speech."},
+ {q:"Which is an example of supervised learning?",a:["Learning from labelled examples","Randomly guessing without data","Saving a document"],correct:0,why:"Supervised learning trains a model using examples that include the correct labels."}
+];
+function add(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;messages.appendChild(d);messages.scrollTop=messages.scrollHeight;}
+function quick(text){input.value=text;sendMessage(text);}
+function sendMessage(text){
+ if(!text.trim())return; add(text,'user');
+ const t=text.toLowerCase(); let answer='';
+ if(t.includes('quiz')||t.includes('practice question')){
+   const q=quiz[quizIndex%quiz.length]; const current=quizIndex%quiz.length; quizIndex++;
+   answer=`Practice question ${current+1}:\n${q.q}\n\nA) ${q.a[0]}\nB) ${q.a[1]}\nC) ${q.a[2]}\n\nReply with A, B, or C.`;
+   window.pendingQuiz=q;
+ } else if(window.pendingQuiz && ['a','b','c'].includes(t.trim())){
+   const q=window.pendingQuiz; const selected=t.trim()==='a'?0:t.trim()==='b'?1:2;
+   answer=(selected===q.correct?'Correct! ':'Not quite. ') + q.why + `\nCorrect answer: ${String.fromCharCode(65+q.correct)}. ${q.a[q.correct]}`;
+   window.pendingQuiz=null;
+ } else if(t.includes('artificial intelligence')||t==='explain ai'||t.includes('what is ai')){
+   answer="Artificial Intelligence (AI) is a field of technology that helps computers perform tasks that usually need human intelligence. Examples include understanding language, recognising images, and making recommendations.\n\nExample: A learning chatbot that answers students’ questions uses AI-related techniques.";
+ } else if(t.includes('nlp')||t.includes('natural language')){
+   answer="Natural Language Processing (NLP) is a part of AI that helps computers understand and work with human language.\n\nA simple text-processing flow is:\n1. Receive raw text.\n2. Split the text into tokens (small units such as words).\n3. Analyse the tokens.\n4. Generate a useful response.\n\nExamples include chatbots, translation, and voice assistants.";
+ } else if(t.includes('machine learning')||t.includes(' ml')){
+   answer="Machine Learning is a branch of AI in which computers learn patterns from data and use those patterns to make predictions or decisions.\n\nExample: An email service can learn to identify messages that look like spam.";
+ } else if(t.includes('deep learning')||t.includes('neural network')){
+   answer="Deep Learning is a type of Machine Learning that uses neural networks with multiple layers. These layers help a model learn patterns from examples. It is used in areas such as image recognition and speech processing.";
+ } else if(t.includes('study tip')||t.includes('revision')||t.includes('study plan')){
+   answer="Here are five practical study tips:\n1. Set one clear goal for each study session.\n2. Break a large topic into smaller parts.\n3. Practise recalling the topic without looking at notes.\n4. Solve a few questions after studying.\n5. Take short breaks and review difficult points later.";
+ } else if(t.includes('hello')||t.includes('hi')||t.includes('hey')){
+   answer="Hello! What would you like help with? You can ask me to explain AI, NLP, Machine Learning, get study tips, or try a practice quiz.";
+ } else if(t.includes('help')||t.includes('academic')){
+   answer="I can provide basic explanations and study guidance. Try asking:\n• Explain Artificial Intelligence\n• Explain NLP\n• What is Machine Learning?\n• Give me study tips\n• Practice questions";
+ } else {
+   answer="Thanks for your question! This demonstration chatbot currently supports basic topics such as Artificial Intelligence, NLP, Machine Learning, Deep Learning, study tips, and practice quizzes. Try one of those topics, or rephrase your question.";
+ }
+ setTimeout(()=>add(answer,'bot'),180);
+}
+document.getElementById('chatForm').addEventListener('submit',e=>{e.preventDefault();const v=input.value;input.value='';sendMessage(v);});
+</script>
+</body>
+</html>
